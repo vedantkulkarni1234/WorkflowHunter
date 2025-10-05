@@ -1,6 +1,6 @@
 """
 Dialog windows for the Workflow Generator application.
-Contains TemplateManager, LoadingScreen, and SettingsPanel classes.
+Contains TemplateManager, LoadingScreen, SettingsPanel, and GeminiAPIPanel classes.
 """
 
 import tkinter as tk
@@ -9,6 +9,7 @@ from tkinter import ttk, messagebox
 import os
 import json
 import random
+import math
 from typing import Optional
 from dataclasses import asdict
 from PIL import Image, ImageTk
@@ -27,7 +28,11 @@ class TemplateManager(tk.Toplevel):
         self.grab_set()
         self.transient(parent)
 
-        colors = self.app.themes[self.app.current_theme]
+        # Get colors from either new theme system or legacy system
+        if self.app.current_theme in self.app.theme_manager.get_theme_names():
+            colors = self.app.theme_manager.get_colors(self.app.current_theme)
+        else:
+            colors = self.app.themes[self.app.current_theme]
         self.config(bg=colors["bg"])
 
         top_frame = ttk.Frame(self)
@@ -95,127 +100,358 @@ class TemplateManager(tk.Toplevel):
 
 
 class LoadingScreen:
-    """A hacker-themed loading screen that appears before the main UI."""
+    """A spectacular modern loading screen with mind-blowing visual effects."""
     def __init__(self, parent):
         self.root = tk.Toplevel(parent)
-        self.root.title("Loading")
-        self.root.geometry("800x600")
-        self.root.configure(bg='#000000')
+        self.root.title("WorkflowHunter")
+        self.root.geometry("1000x700")
+        self.root.configure(bg='#0a0a1a')  # Deep space black
         self.root.overrideredirect(True)  # Frameless window
+        self.root.attributes('-alpha', 0.0)  # Start invisible
 
         # Center the window
         screen_width = self.root.winfo_screenwidth()
         screen_height = self.root.winfo_screenheight()
-        x = (screen_width - 800) // 2
-        y = (screen_height - 600) // 2
-        self.root.geometry(f"800x600+{x}+{y}")
+        x = (screen_width - 1000) // 2
+        y = (screen_height - 700) // 2
+        self.root.geometry(f"1000x700+{x}+{y}")
 
-        self.canvas = tk.Canvas(self.root, bg="#000000", highlightthickness=0)
+        self.canvas = tk.Canvas(self.root, bg="#0a0a1a", highlightthickness=0)
         self.canvas.pack(fill=tk.BOTH, expand=True)
 
-        # Load and display the image
+        # Animation variables
+        self.animation_frame = 0
+        self.particles = []
+        self.neural_nodes = []
+        self.connections = []
+        self.rings = []
+        
+        # Create spectacular background
+        self.create_animated_background()
+        
+        # Load and display the logo with enhanced effects
+        self.setup_logo()
+        
+        # Create title with multiple text layers for depth
+        self.create_title_with_effects()
+        
+        # Create neural network visualization
+        self.create_neural_network()
+        
+        # Create floating particles
+        self.create_particle_system()
+        
+        # Create progress indicator
+        self.create_progress_system()
+        
+        # Start animations
+        self.fade_in()
+        self.animate_all()
+        
+        # Auto-close after spectacular show
+        self.root.after(6000, self.fade_out)
+
+    def create_animated_background(self):
+        """Create a mesmerizing animated background"""
+        # Create gradient effect with multiple overlapping rectangles
+        for i in range(50):
+            alpha = i / 50
+            color_val = int(10 + alpha * 30)  # Gradient from dark to slightly lighter
+            color = f"#{color_val:02x}{color_val:02x}{int(color_val*1.5):02x}"
+            
+            self.canvas.create_rectangle(
+                0, i * 14, 1000, (i + 1) * 14,
+                fill=color, outline="", stipple="gray25"
+            )
+        
+        # Create dynamic grid pattern
+        self.create_dynamic_grid()
+
+    def create_dynamic_grid(self):
+        """Create an animated grid that pulses"""
+        grid_lines = []
+        # Vertical lines
+        for x in range(0, 1000, 40):
+            line = self.canvas.create_line(
+                x, 0, x, 700,
+                fill="#1a1a3a", width=1, stipple="gray12"
+            )
+            grid_lines.append(line)
+        
+        # Horizontal lines
+        for y in range(0, 700, 40):
+            line = self.canvas.create_line(
+                0, y, 1000, y,
+                fill="#1a1a3a", width=1, stipple="gray12"
+            )
+            grid_lines.append(line)
+        
+        self.grid_lines = grid_lines
+
+    def setup_logo(self):
+        """Setup logo with glowing effects"""
         try:
-            # Get the directory where this file is located
             current_dir = os.path.dirname(os.path.abspath(__file__))
             assets_dir = os.path.join(current_dir, "..", "assets")
             image_path = os.path.join(assets_dir, "1.png")
             
-            # Load and resize the image to fit nicely on screen
             image = Image.open(image_path)
-            # Resize to about 30% of the canvas size
-            resized_image = image.resize((240, 180), Image.Resampling.LANCZOS)
+            # Larger, more impressive size
+            resized_image = image.resize((300, 225), Image.Resampling.LANCZOS)
             self.photo = ImageTk.PhotoImage(resized_image)
             
-            # Place the image slightly above the vertical center
-            self.image_id = self.canvas.create_image(400, 250, image=self.photo)
+            # Create multiple layers for glow effect
+            for offset in range(5, 0, -1):
+                glow = self.canvas.create_image(
+                    500 + offset, 200 + offset, image=self.photo,
+                    tags="logo_glow"
+                )
+                # Make glow layers slightly transparent
+                self.canvas.itemconfig(glow, stipple="gray50")
+            
+            # Main logo on top
+            self.logo_id = self.canvas.create_image(500, 200, image=self.photo, tags="logo")
+            
         except Exception as e:
             print(f"Could not load image: {e}")
-            self.image_id = None
+            # Create a stylized text logo instead
+            self.logo_id = self.canvas.create_text(
+                500, 200, text="⚡", font=("Arial", 120), fill="#00f0ff"
+            )
 
-        # Create the text below the image
-        self.text_id = self.canvas.create_text(
-            400, 350, text="Created by Vedant K",
-            font=("Courier", 20, "bold"), fill="#00ff00"
+    def create_title_with_effects(self):
+        """Create title with spectacular text effects"""
+        # Shadow/depth layers
+        for i in range(3, 0, -1):
+            shadow = self.canvas.create_text(
+                500 + i*2, 320 + i*2, text="WORKFLOW HUNTER",
+                font=("Orbitron", 36, "bold"), fill="#1a1a3a"
+            )
+        
+        # Main title with gradient effect simulation
+        self.title_id = self.canvas.create_text(
+            500, 320, text="WORKFLOW HUNTER",
+            font=("Orbitron", 36, "bold"), fill="#00f0ff"
         )
         
-        # Ensure image is behind text if both are present
-        if self.image_id:
-            self.canvas.tag_lower(self.image_id, self.text_id)
+        # Subtitle with glow
+        self.subtitle_id = self.canvas.create_text(
+            500, 360, text="Advanced Neural Workflow Automation",
+            font=("Inter", 14, "italic"), fill="#bd93f9"
+        )
+        
+        # Version and creator info
+        self.version_id = self.canvas.create_text(
+            500, 390, text="v2.0 • Created by Vedant K",
+            font=("Inter", 10), fill="#666699"
+        )
 
-        self.glow_color_index = 0
-        self.glow_colors = ["#00ff00", "#33ff33", "#66ff66", "#99ff99", "#66ff66", "#33ff33"]
+    def create_neural_network(self):
+        """Create an animated neural network visualization"""
+        # Create nodes
+        for i in range(12):
+            angle = (i / 12) * 2 * 3.14159
+            x = 500 + 150 * math.cos(angle)
+            y = 350 + 100 * math.sin(angle)
+            
+            node = {
+                'id': self.canvas.create_oval(x-6, y-6, x+6, y+6, 
+                                            fill="#00d9ff", outline="#ffffff", width=2),
+                'x': x, 'y': y,
+                'pulse': random.random() * 6.28
+            }
+            self.neural_nodes.append(node)
+        
+        # Create connections between nodes
+        for i in range(len(self.neural_nodes)):
+            for j in range(i+1, len(self.neural_nodes)):
+                if random.random() < 0.3:  # 30% connection probability
+                    node1, node2 = self.neural_nodes[i], self.neural_nodes[j]
+                    connection = self.canvas.create_line(
+                        node1['x'], node1['y'], node2['x'], node2['y'],
+                        fill="#333366", width=1, stipple="gray25"
+                    )
+                    self.connections.append(connection)
 
-        self.font_size = 12
-        self.streams = []
-        self.setup_matrix()
+    def create_particle_system(self):
+        """Create floating particles for ambient effect"""
+        for _ in range(50):
+            particle = {
+                'id': self.canvas.create_oval(0, 0, 2, 2, fill="#66d9ff", outline=""),
+                'x': random.randint(0, 1000),
+                'y': random.randint(0, 700),
+                'dx': random.uniform(-0.5, 0.5),
+                'dy': random.uniform(-0.5, 0.5),
+                'size': random.randint(1, 3),
+                'life': random.randint(100, 300)
+            }
+            self.particles.append(particle)
 
-        self.root.attributes('-alpha', 0.0)
-        self.fade_in()
-        self.animate_glow()
-        self.animate_matrix()
+    def create_progress_system(self):
+        """Create an elegant progress indicator"""
+        # Progress bar background
+        self.progress_bg = self.canvas.create_rectangle(
+            300, 500, 700, 520,
+            fill="#1a1a3a", outline="#333366", width=2
+        )
+        
+        # Progress bar fill
+        self.progress_fill = self.canvas.create_rectangle(
+            300, 500, 300, 520,
+            fill="#00f0ff", outline=""
+        )
+        
+        # Progress text
+        self.progress_text = self.canvas.create_text(
+            500, 540, text="Initializing Neural Networks...",
+            font=("Inter", 11), fill="#d0d0ff"
+        )
+        
+        # Loading dots
+        self.loading_dots = self.canvas.create_text(
+            500, 560, text="",
+            font=("Inter", 14), fill="#00f0ff"
+        )
 
-        self.root.after(5000, self.fade_out)
+    def animate_all(self):
+        """Master animation controller"""
+        if not hasattr(self.root, 'winfo_exists') or not self.root.winfo_exists():
+            return
+            
+        self.animation_frame += 1
+        
+        # Animate neural network
+        self.animate_neural_network()
+        
+        # Animate particles
+        self.animate_particles()
+        
+        # Animate title glow
+        self.animate_title_glow()
+        
+        # Animate progress
+        self.animate_progress()
+        
+        # Animate grid pulse
+        self.animate_grid_pulse()
+        
+        # Continue animation
+        self.root.after(50, self.animate_all)
 
-    def get_random_char(self):
-        return chr(random.randint(33, 126))
+    def animate_neural_network(self):
+        """Animate the neural network nodes"""
+        import math
+        for node in self.neural_nodes:
+            node['pulse'] += 0.1
+            intensity = (math.sin(node['pulse']) + 1) / 2
+            
+            # Pulsing size effect
+            size = 4 + intensity * 4
+            color_intensity = int(200 + intensity * 55)
+            color = f"#{color_intensity:02x}{color_intensity:02x}ff"
+            
+            self.canvas.coords(node['id'], 
+                             node['x']-size, node['y']-size,
+                             node['x']+size, node['y']+size)
+            self.canvas.itemconfig(node['id'], fill=color)
 
-    def setup_matrix(self):
-        font_width = self.font_size // 1.5 # Approximate width
-        for x in range(0, 800, int(font_width)):
-            y = random.randint(-600, 0)
-            speed = random.randint(2, 6)
-            stream_length = random.randint(10, 30)
-            stream = []
-            for i in range(stream_length):
-                char = self.get_random_char()
-                text_id = self.canvas.create_text(x, y - i * self.font_size, text=char, font=("Courier", self.font_size), fill="#00ff00")
-                stream.append(text_id)
-            self.streams.append({"stream": stream, "y": y, "speed": speed, "len": stream_length})
+    def animate_particles(self):
+        """Animate floating particles"""
+        for particle in self.particles[:]:
+            particle['x'] += particle['dx']
+            particle['y'] += particle['dy']
+            particle['life'] -= 1
+            
+            # Wrap around screen
+            if particle['x'] < 0: particle['x'] = 1000
+            if particle['x'] > 1000: particle['x'] = 0
+            if particle['y'] < 0: particle['y'] = 700
+            if particle['y'] > 700: particle['y'] = 0
+            
+            # Update position
+            self.canvas.coords(particle['id'],
+                             particle['x'], particle['y'],
+                             particle['x']+particle['size'], particle['y']+particle['size'])
+            
+            # Remove dead particles
+            if particle['life'] <= 0:
+                self.canvas.delete(particle['id'])
+                self.particles.remove(particle)
+        
+        # Add new particles
+        if len(self.particles) < 40 and random.random() < 0.3:
+            particle = {
+                'id': self.canvas.create_oval(0, 0, 2, 2, fill="#66d9ff", outline=""),
+                'x': random.randint(0, 1000),
+                'y': random.randint(0, 700),
+                'dx': random.uniform(-0.5, 0.5),
+                'dy': random.uniform(-0.5, 0.5),
+                'size': random.randint(1, 3),
+                'life': random.randint(100, 300)
+            }
+            self.particles.append(particle)
 
-    def animate_matrix(self):
-        for s in self.streams:
-            s["y"] += s["speed"]
-            if s["y"] - s["len"] * self.font_size > 600:
-                s["y"] = random.randint(-600, 0)
-                s["speed"] = random.randint(2, 6)
+    def animate_title_glow(self):
+        """Animate title with cycling glow colors"""
+        import math
+        glow_intensity = (math.sin(self.animation_frame * 0.1) + 1) / 2
+        
+        # Cycle through neon colors
+        colors = ["#00f0ff", "#ff00ff", "#00ff80", "#ff8000", "#8000ff"]
+        color_index = (self.animation_frame // 20) % len(colors)
+        
+        # Adjust brightness based on pulse
+        base_color = colors[color_index]
+        self.canvas.itemconfig(self.title_id, fill=base_color)
 
-            for i, text_id in enumerate(s["stream"]):
-                self.canvas.coords(text_id, self.canvas.coords(text_id)[0], s["y"] - i * self.font_size)
-                if i == s["len"] - 1: # Head of the stream
-                    self.canvas.itemconfig(text_id, fill="#ccffcc")
-                elif i > s["len"] - 5: # Near the head
-                    self.canvas.itemconfig(text_id, fill="#66ff66")
-                else:
-                    self.canvas.itemconfig(text_id, fill="#009900")
-                
-                if random.random() < 0.1: # 10% chance to change character
-                    self.canvas.itemconfig(text_id, text=self.get_random_char())
+    def animate_progress(self):
+        """Animate progress bar and loading text"""
+        # Update progress bar
+        progress = min(100, (self.animation_frame * 2) % 120)
+        progress_width = (progress / 100) * 400
+        self.canvas.coords(self.progress_fill, 300, 500, 300 + progress_width, 520)
+        
+        # Update loading text
+        texts = [
+            "Initializing Neural Networks...",
+            "Loading Quantum Algorithms...",
+            "Calibrating Workflow Engine...",
+            "Establishing Secure Connections...",
+            "Optimizing Performance...",
+            "Ready to Launch!"
+        ]
+        text_index = (self.animation_frame // 30) % len(texts)
+        self.canvas.itemconfig(self.progress_text, text=texts[text_index])
+        
+        # Animate loading dots
+        dots = "." * ((self.animation_frame // 10) % 4)
+        self.canvas.itemconfig(self.loading_dots, text=dots)
 
-        # Keep main text and image on top of matrix
-        if self.image_id:
-            self.canvas.tag_raise(self.image_id)
-        self.canvas.tag_raise(self.text_id)
-        self.root.after(30, self.animate_matrix)
-
-    def animate_glow(self):
-        color = self.glow_colors[self.glow_color_index]
-        self.canvas.itemconfig(self.text_id, fill=color)
-        self.glow_color_index = (self.glow_color_index + 1) % len(self.glow_colors)
-        self.root.after(200, self.animate_glow)
+    def animate_grid_pulse(self):
+        """Animate grid with pulsing effect"""
+        import math
+        pulse = (math.sin(self.animation_frame * 0.05) + 1) / 2
+        intensity = int(26 + pulse * 20)
+        color = f"#{intensity:02x}{intensity:02x}{int(intensity*1.5):02x}"
+        
+        for line in self.grid_lines:
+            self.canvas.itemconfig(line, fill=color)
 
     def fade_in(self):
+        """Smooth fade-in effect"""
         alpha = self.root.attributes("-alpha")
         if alpha < 1.0:
-            alpha += 0.05
+            alpha += 0.03
             self.root.attributes("-alpha", alpha)
-            self.root.after(20, self.fade_in)
+            self.root.after(30, self.fade_in)
 
     def fade_out(self):
+        """Smooth fade-out effect"""
         alpha = self.root.attributes("-alpha")
         if alpha > 0.0:
             alpha -= 0.05
             self.root.attributes("-alpha", alpha)
-            self.root.after(20, self.fade_out)
+            self.root.after(30, self.fade_out)
         else:
             self.root.destroy()
 
@@ -231,7 +467,11 @@ class SettingsPanel(tk.Toplevel):
         self.grab_set()
         self.transient(parent)
 
-        colors = self.app.themes[self.app.current_theme]
+        # Get colors from either new theme system or legacy system
+        if self.app.current_theme in self.app.theme_manager.get_theme_names():
+            colors = self.app.theme_manager.get_colors(self.app.current_theme)
+        else:
+            colors = self.app.themes[self.app.current_theme]
         self.config(bg=colors["bg"])
 
         # Create a main frame to hold the notebook with scrollbars
@@ -287,8 +527,12 @@ class SettingsPanel(tk.Toplevel):
         theme_frame.pack(fill=tk.X, padx=10, pady=10)
 
         self.theme_var = tk.StringVar(value=self.app.current_theme)
+        # Add legacy themes
         for theme_name in self.app.themes:
             ttk.Radiobutton(theme_frame, text=theme_name.title(), value=theme_name, variable=self.theme_var).pack(anchor=tk.W, padx=5)
+        # Add new themes
+        for theme_name in self.app.theme_manager.get_theme_names():
+            ttk.Radiobutton(theme_frame, text=theme_name, value=theme_name, variable=self.theme_var).pack(anchor=tk.W, padx=5)
         
         # Animation settings
         animation_frame = ttk.LabelFrame(general_frame, text="Animation")
@@ -318,6 +562,15 @@ class SettingsPanel(tk.Toplevel):
         adaptive_check = ttk.Checkbutton(adaptive_frame, text="Enable Adaptive Neural Interface", variable=self.adaptive_var)
         adaptive_check.pack(anchor=tk.W, padx=5, pady=2)
 
+        # Gemini API settings
+        gemini_frame = ttk.LabelFrame(general_frame, text="Gemini API")
+        gemini_frame.pack(fill=tk.X, padx=10, pady=10)
+        
+        ttk.Label(gemini_frame, text="API Key:").pack(anchor=tk.W, padx=5, pady=2)
+        self.gemini_api_key_var = tk.StringVar(value=self.app.settings.get("gemini_api_key", ""))
+        api_key_entry = ttk.Entry(gemini_frame, textvariable=self.gemini_api_key_var, width=40, show="*")
+        api_key_entry.pack(anchor=tk.W, padx=5, pady=2)
+
         button_frame = ttk.Frame(self)
         button_frame.pack(fill=tk.X, padx=10, pady=5)
         
@@ -331,5 +584,186 @@ class SettingsPanel(tk.Toplevel):
         self.app.animation_speed = self.animation_speed_var.get()
         self.app.adaptive_interface_enabled = self.adaptive_var.get()
         self.app.set_theme(self.theme_var.get())
+        
+        # Save Gemini API key
+        self.app.settings["gemini_api_key"] = self.gemini_api_key_var.get()
         self.app.save_settings()
         self.destroy()
+
+
+class GeminiAPIPanel(tk.Toplevel):
+    """GUI for interacting with the Gemini API to generate workflows."""
+    
+    def __init__(self, parent, app: 'WorkflowApp'):
+        super().__init__(parent)
+        self.app = app
+        
+        self.title("Gemini API Workflow Generator")
+        self.geometry("700x500")
+        self.grab_set()
+        self.transient(parent)
+
+        # Get colors from either new theme system or legacy system
+        if self.app.current_theme in self.app.theme_manager.get_theme_names():
+            colors = self.app.theme_manager.get_colors(self.app.current_theme)
+        else:
+            colors = self.app.themes[self.app.current_theme]
+        self.config(bg=colors["bg"])
+
+        # Create main frames
+        top_frame = ttk.Frame(self)
+        top_frame.pack(fill=tk.X, padx=10, pady=10)
+        
+        main_frame = ttk.Frame(self)
+        main_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
+        
+        button_frame = ttk.Frame(self)
+        button_frame.pack(fill=tk.X, padx=10, pady=5)
+
+        # Top frame - prompt entry
+        ttk.Label(top_frame, text="Describe the workflow you want to create:").pack(anchor=tk.W)
+        
+        self.prompt_text = tk.Text(top_frame, height=4, wrap=tk.WORD)
+        self.prompt_text.pack(fill=tk.X, pady=5)
+        self.prompt_text.insert("1.0", "Create a workflow for subdomain enumeration using subfinder and amass")
+        
+        # Main frame - input and output areas
+        paned_window = ttk.PanedWindow(main_frame, orient=tk.HORIZONTAL)
+        paned_window.pack(fill=tk.BOTH, expand=True)
+        
+        # Left panel - JSON output
+        left_frame = ttk.Frame(paned_window)
+        paned_window.add(left_frame, weight=1)
+        
+        ttk.Label(left_frame, text="Generated Workflow JSON:").pack(anchor=tk.W)
+        
+        self.json_text = scrolledtext.ScrolledText(left_frame, wrap=tk.WORD)
+        self.json_text.pack(fill=tk.BOTH, expand=True, pady=5)
+        
+        # Right panel - preview
+        right_frame = ttk.Frame(paned_window)
+        paned_window.add(right_frame, weight=1)
+        
+        ttk.Label(right_frame, text="Workflow Preview:").pack(anchor=tk.W)
+        
+        self.preview_text = scrolledtext.ScrolledText(right_frame, wrap=tk.WORD)
+        self.preview_text.pack(fill=tk.BOTH, expand=True, pady=5)
+        
+        # Button frame
+        ttk.Button(button_frame, text="Generate", command=self.generate_workflow).pack(side=tk.LEFT, padx=5)
+        ttk.Button(button_frame, text="Load into Editor", command=self.load_into_editor).pack(side=tk.LEFT, padx=5)
+        ttk.Button(button_frame, text="Save as Template", command=self.save_as_template).pack(side=tk.LEFT, padx=5)
+        ttk.Button(button_frame, text="Close", command=self.destroy).pack(side=tk.RIGHT)
+
+    def generate_workflow(self):
+        """Generate a workflow JSON using the Gemini API."""
+        # Get the prompt
+        prompt = self.prompt_text.get("1.0", tk.END).strip()
+        if not prompt:
+            self.app.show_warning("No Prompt", "Please enter a description for the workflow.")
+            return
+            
+        # Get API key from settings
+        api_key = self.app.settings.get("gemini_api_key", "")
+        if not api_key:
+            self.app.show_error("No API Key", "Please set your Gemini API key in Settings.")
+            return
+            
+        # Show generating message
+        self.json_text.delete("1.0", tk.END)
+        self.json_text.insert("1.0", "Generating workflow... Please wait.")
+        self.preview_text.delete("1.0", tk.END)
+        self.preview_text.insert("1.0", "Generating workflow... Please wait.")
+        self.update()
+        
+        try:
+            # Import the gemini integration module
+            from gemini_integration import generate_workflow_json
+            
+            # Generate the workflow
+            workflow_data = generate_workflow_json(prompt, api_key)
+            
+            if workflow_data:
+                # Display the JSON
+                json_str = json.dumps(workflow_data, indent=2)
+                self.json_text.delete("1.0", tk.END)
+                self.json_text.insert("1.0", json_str)
+                
+                # Display a preview
+                preview = f"Name: {workflow_data.get('name', 'N/A')}\n"
+                preview += f"Description: {workflow_data.get('description', 'N/A')}\n"
+                preview += f"Steps: {len(workflow_data.get('steps', []))}\n\n"
+                
+                for i, step in enumerate(workflow_data.get('steps', [])):
+                    preview += f"Step {i+1}: {step.get('name', 'N/A')}\n"
+                    preview += f"  Command: {step.get('command', 'N/A')}\n"
+                    preview += f"  Description: {step.get('description', 'N/A')}\n\n"
+                
+                self.preview_text.delete("1.0", tk.END)
+                self.preview_text.insert("1.0", preview)
+            else:
+                self.json_text.delete("1.0", tk.END)
+                self.json_text.insert("1.0", "Failed to generate workflow. Please try again.")
+                self.preview_text.delete("1.0", tk.END)
+                self.preview_text.insert("1.0", "Failed to generate workflow. Please try again.")
+                
+        except Exception as e:
+            self.app.show_error("Generation Error", f"Failed to generate workflow: {e}")
+            self.json_text.delete("1.0", tk.END)
+            self.json_text.insert("1.0", f"Error: {e}")
+            self.preview_text.delete("1.0", tk.END)
+            self.preview_text.insert("1.0", f"Error: {e}")
+
+    def load_into_editor(self):
+        """Load the generated workflow into the main editor."""
+        try:
+            json_str = self.json_text.get("1.0", tk.END).strip()
+            if not json_str or json_str == "Generating workflow... Please wait.":
+                self.app.show_warning("No Workflow", "Please generate a workflow first.")
+                return
+                
+            workflow_data = json.loads(json_str)
+            
+            # Load the workflow into the main application
+            from models import Workflow
+            workflow = Workflow.from_dict(workflow_data)
+            
+            # Ask for confirmation
+            if messagebox.askyesno("Load Workflow", "Load this workflow into the editor? Unsaved changes will be lost.", parent=self):
+                self.app.current_workflow = workflow
+                self.app.update_workflow_display()
+                self.app.clear_log()
+                self.destroy()
+                
+        except Exception as e:
+            self.app.show_error("Load Error", f"Failed to load workflow: {e}")
+
+    def save_as_template(self):
+        """Save the generated workflow as a template."""
+        try:
+            json_str = self.json_text.get("1.0", tk.END).strip()
+            if not json_str or json_str == "Generating workflow... Please wait.":
+                self.app.show_warning("No Workflow", "Please generate a workflow first.")
+                return
+                
+            workflow_data = json.loads(json_str)
+            
+            # Validate the workflow
+            from models import Workflow
+            workflow = Workflow.from_dict(workflow_data)
+            
+            # Convert to dict using to_dict() to ensure proper serialization
+            workflow_dict = workflow.to_dict()
+            
+            # Save as a template
+            filename = workflow.name.lower().replace(" ", "_").replace("/", "") + ".json"
+            filepath = os.path.join(self.app.templates_dir, filename)
+            
+            with open(filepath, 'w') as f:
+                json.dump(workflow_dict, f, indent=2)
+                
+            self.app.show_info("Success", f"Template saved as '{filename}'")
+            self.app.load_templates()
+            
+        except Exception as e:
+            self.app.show_error("Save Error", f"Failed to save template: {e}")

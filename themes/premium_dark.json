@@ -1,0 +1,45 @@
+{
+  "name": "Premium Dark",
+  "description": "Ultra-professional dark theme with premium aesthetics and subtle animations",
+  "author": "UI Expert",
+  "version": "1.0",
+  "colors": {
+    "bg": "#0f1114",
+    "fg": "#e4e6ea",
+    "widget_bg": "#1c1f26",
+    "widget_fg": "#f0f2f5",
+    "canvas_bg": "#0c0e11",
+    "node_pending": "#2a2d35",
+    "node_running": "#4a9eff",
+    "node_success": "#00d084",
+    "node_failed": "#ff5656",
+    "node_skipped": "#6c757d",
+    "node_timeout": "#ffb84d",
+    "node_outline": "#4a9eff",
+    "node_text": "#ffffff",
+    "conn_color": "#4a9eff",
+    "selection_bg": "#364c7a",
+    "selection_fg": "#ffffff",
+    "highlight": "#7c3aed",
+    "accent": "#10b981",
+    "warning": "#f59e0b",
+    "error": "#ef4444",
+    "success": "#10b981",
+    "border_primary": "#374151",
+    "border_secondary": "#4b5563"
+  },
+  "fonts": {
+    "default": ["SF Pro Display", 10],
+    "heading": ["SF Pro Display", 14, "600"],
+    "monospace": ["SF Mono", 10],
+    "title": ["SF Pro Display", 20, "700"]
+  },
+  "effects": {
+    "glow_intensity": 0.3,
+    "animation_speed": 0.8,
+    "particle_density": 0.5,
+    "smooth_scrolling": true,
+    "micro_interactions": true,
+    "elevation_shadows": true
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "Neon Synthwave",
+  "description": "Retro-futuristic synthwave theme with vibrant neon colors and 80s aesthetic",
+  "author": "UI Expert",
+  "version": "1.0",
+  "colors": {
+    "bg": "#0d0221",
+    "fg": "#ff00ff",
+    "widget_bg": "#1a0040",
+    "widget_fg": "#00ffff",
+    "canvas_bg": "#0a011a",
+    "node_pending": "#4a148c",
+    "node_running": "#ff0080",
+    "node_success": "#00ff41",
+    "node_failed": "#ff1744",
+    "node_skipped": "#9c27b0",
+    "node_timeout": "#ffea00",
+    "node_outline": "#ff00ff",
+    "node_text": "#ffffff",
+    "conn_color": "#00ffff",
+    "selection_bg": "#7b1fa2",
+    "selection_fg": "#ffffff",
+    "highlight": "#ff4081",
+    "accent": "#00e676",
+    "warning": "#ffc107",
+    "error": "#f44336",
+    "success": "#4caf50",
+    "neon_pink": "#ff00ff",
+    "neon_cyan": "#00ffff",
+    "neon_green": "#39ff14",
+    "grid_lines": "#2d1b69"
+  },
+  "fonts": {
+    "default": ["Orbitron", 10],
+    "heading": ["Orbitron", 14, "bold"],
+    "monospace": ["Share Tech Mono", 10],
+    "title": ["Orbitron", 18, "bold"]
+  },
+  "effects": {
+    "glow_intensity": 1.2,
+    "animation_speed": 1.8,
+    "particle_density": 1.2,
+    "neon_flicker": true,
+    "scan_lines": true,
+    "chromatic_aberration": 0.5
+  }
+}

@@ -53,9 +53,14 @@ class WorkflowStep:
     pos_x: int = 50
     pos_y: int = 50
     
+    # Execution status
+    status: StepStatus = StepStatus.PENDING
+    
     def to_dict(self) -> Dict[str, Any]:
         """Convert the step to a dictionary representation."""
-        return asdict(self)
+        data = asdict(self)
+        data['status'] = self.status.value
+        return data
     
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> 'WorkflowStep':
@@ -65,6 +70,16 @@ class WorkflowStep:
             data['condition_type'] = 'none'
         if 'condition_expression' not in data:
             data['condition_expression'] = ''
+            
+        # Handle status for backward compatibility
+        if 'status' in data:
+            try:
+                data['status'] = StepStatus(data['status'])
+            except ValueError:
+                data['status'] = StepStatus.PENDING
+        else:
+            data['status'] = StepStatus.PENDING
+            
         return cls(**data)
 
 

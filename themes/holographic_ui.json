@@ -1,0 +1,47 @@
+{
+  "name": "Holographic UI",
+  "description": "Futuristic holographic interface with translucent elements and dynamic lighting",
+  "author": "UI Expert", 
+  "version": "1.0",
+  "colors": {
+    "bg": "#0f0f23",
+    "fg": "#e0e6ff",
+    "widget_bg": "#1a1a3a",
+    "widget_fg": "#ffffff",
+    "canvas_bg": "#0a0a1a",
+    "node_pending": "#2d3561",
+    "node_running": "#00d4ff",
+    "node_success": "#00ffa1",
+    "node_failed": "#ff3366",
+    "node_skipped": "#7b68ee",
+    "node_timeout": "#ffaa00",
+    "node_outline": "#00d4ff",
+    "node_text": "#ffffff",
+    "conn_color": "#00d4ff",
+    "selection_bg": "#4169e1",
+    "selection_fg": "#ffffff",
+    "highlight": "#ff6eb4",
+    "accent": "#00ffa1",
+    "warning": "#ffaa00",
+    "error": "#ff3366",
+    "success": "#00ffa1",
+    "hologram_blue": "#00d4ff",
+    "hologram_pink": "#ff6eb4",
+    "hologram_green": "#00ffa1",
+    "grid_lines": "#2d3561"
+  },
+  "fonts": {
+    "default": ["Segoe UI", 10],
+    "heading": ["Segoe UI", 14, "600"],
+    "monospace": ["Consolas", 10],
+    "title": ["Segoe UI", 18, "700"]
+  },
+  "effects": {
+    "glow_intensity": 1.0,
+    "animation_speed": 1.3,
+    "particle_density": 0.9,
+    "holographic_shimmer": true,
+    "transparency_effects": true,
+    "light_beams": true
+  }
+}

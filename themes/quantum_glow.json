@@ -1,0 +1,46 @@
+{
+  "name": "Quantum Glow",
+  "description": "A futuristic theme with quantum-inspired glowing effects and particle animations",
+  "author": "UI Expert",
+  "version": "1.0",
+  "colors": {
+    "bg": "#0c0c1c",
+    "fg": "#e8f4ff",
+    "widget_bg": "#1a1a3a",
+    "widget_fg": "#f0f8ff",
+    "canvas_bg": "#080814",
+    "node_pending": "#2d3561",
+    "node_running": "#00d9ff",
+    "node_success": "#39ff14",
+    "node_failed": "#ff073a",
+    "node_skipped": "#7b68ee",
+    "node_timeout": "#ffa500",
+    "node_outline": "#00bfff",
+    "node_text": "#ffffff",
+    "conn_color": "#00d9ff",
+    "selection_bg": "#4a4a8a",
+    "selection_fg": "#ffffff",
+    "highlight": "#ff6b9d",
+    "accent": "#00ff7f",
+    "warning": "#ffd700",
+    "error": "#ff073a",
+    "success": "#39ff14",
+    "glow_primary": "#00d9ff",
+    "glow_secondary": "#ff6b9d",
+    "particle_trail": "#00ff7f"
+  },
+  "fonts": {
+    "default": ["Segoe UI", 10],
+    "heading": ["Segoe UI", 14, "bold"],
+    "monospace": ["Cascadia Code", 10],
+    "title": ["Segoe UI", 16, "bold"]
+  },
+  "effects": {
+    "glow_intensity": 1.0,
+    "animation_speed": 1.5,
+    "particle_density": 1.0,
+    "blur_radius": 3,
+    "shadow_offset": 2,
+    "gradient_steps": 16
+  }
+}

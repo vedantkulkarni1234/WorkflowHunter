@@ -1,0 +1,39 @@
+{
+  "name": "High Contrast",
+  "description": "A high-contrast theme for improved accessibility and visibility",
+  "author": "Workflow Hunter Team",
+  "version": "1.0",
+  "colors": {
+    "bg": "#000000",
+    "fg": "#ffffff",
+    "widget_bg": "#1a1a1a",
+    "widget_fg": "#ffffff",
+    "canvas_bg": "#0d0d0d",
+    "node_pending": "#333333",
+    "node_running": "#0066ff",
+    "node_success": "#00cc66",
+    "node_failed": "#ff0000",
+    "node_skipped": "#666666",
+    "node_timeout": "#ff9900",
+    "node_outline": "#ffffff",
+    "node_text": "#ffffff",
+    "conn_color": "#0066ff",
+    "selection_bg": "#0066ff",
+    "selection_fg": "#ffffff",
+    "highlight": "#ffff00",
+    "accent": "#00ffff",
+    "warning": "#ff9900",
+    "error": "#ff0000",
+    "success": "#00cc66"
+  },
+  "fonts": {
+    "default": ["Arial", 11],
+    "heading": ["Arial", 13, "bold"],
+    "monospace": ["Consolas", 11]
+  },
+  "effects": {
+    "glow_intensity": 0.5,
+    "animation_speed": 1.0,
+    "particle_density": 0.7
+  }
+}

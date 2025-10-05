@@ -1,0 +1,45 @@
+{
+  "name": "Glass Morphism",
+  "description": "Modern glassmorphism design with transparency, blur effects, and elegant gradients",
+  "author": "UI Expert",
+  "version": "1.0",
+  "colors": {
+    "bg": "#1a1a2e",
+    "fg": "#eee6ff",
+    "widget_bg": "#252547",
+    "widget_fg": "#f5f5ff",
+    "canvas_bg": "#16213e",
+    "node_pending": "rgba(75, 75, 120, 0.8)",
+    "node_running": "rgba(100, 200, 255, 0.9)",
+    "node_success": "rgba(50, 205, 50, 0.9)",
+    "node_failed": "rgba(255, 99, 71, 0.9)",
+    "node_skipped": "rgba(128, 128, 128, 0.7)",
+    "node_timeout": "rgba(255, 215, 0, 0.9)",
+    "node_outline": "rgba(255, 255, 255, 0.3)",
+    "node_text": "#ffffff",
+    "conn_color": "rgba(100, 200, 255, 0.8)",
+    "selection_bg": "rgba(123, 104, 238, 0.5)",
+    "selection_fg": "#ffffff",
+    "highlight": "rgba(255, 182, 193, 0.8)",
+    "accent": "rgba(147, 112, 219, 0.8)",
+    "warning": "rgba(255, 215, 0, 0.8)",
+    "error": "rgba(255, 99, 71, 0.8)",
+    "success": "rgba(50, 205, 50, 0.8)",
+    "glass_tint": "rgba(255, 255, 255, 0.1)",
+    "glass_border": "rgba(255, 255, 255, 0.2)"
+  },
+  "fonts": {
+    "default": ["Inter", 10],
+    "heading": ["Inter", 14, "600"],
+    "monospace": ["SF Mono", 10],
+    "title": ["Inter", 18, "700"]
+  },
+  "effects": {
+    "glow_intensity": 0.6,
+    "animation_speed": 1.0,
+    "particle_density": 0.7,
+    "blur_radius": 8,
+    "glass_opacity": 0.15,
+    "backdrop_blur": 20
+  }
+}

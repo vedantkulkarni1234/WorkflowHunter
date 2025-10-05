@@ -1,0 +1,39 @@
+{
+  "name": "Nordic Breeze",
+  "description": "A clean, modern theme inspired by the Nord color palette with a professional aesthetic",
+  "author": "Workflow Hunter Team",
+  "version": "1.0",
+  "colors": {
+    "bg": "#2e3440",
+    "fg": "#eceff4",
+    "widget_bg": "#3b4252",
+    "widget_fg": "#e5e9f0",
+    "canvas_bg": "#252b37",
+    "node_pending": "#4c566a",
+    "node_running": "#88c0d0",
+    "node_success": "#a3be8c",
+    "node_failed": "#bf616a",
+    "node_skipped": "#66728c",
+    "node_timeout": "#ebcb8b",
+    "node_outline": "#81a1c1",
+    "node_text": "#ffffff",
+    "conn_color": "#81a1c1",
+    "selection_bg": "#434c5e",
+    "selection_fg": "#ffffff",
+    "highlight": "#8fbcbb",
+    "accent": "#b48ead",
+    "warning": "#d08770",
+    "error": "#bf616a",
+    "success": "#a3be8c"
+  },
+  "fonts": {
+    "default": ["Inter", 10],
+    "heading": ["Inter", 12, "bold"],
+    "monospace": ["Fira Code", 10]
+  },
+  "effects": {
+    "glow_intensity": 0.4,
+    "animation_speed": 1.0,
+    "particle_density": 0.6
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "Matrix Code",
+  "description": "A digital rain inspired theme with green matrix-style aesthetics",
+  "author": "UI Expert",
+  "version": "1.0",
+  "colors": {
+    "bg": "#0d1117",
+    "fg": "#00ff41",
+    "widget_bg": "#161b22",
+    "widget_fg": "#00ff41",
+    "canvas_bg": "#0a0e14",
+    "node_pending": "#1f2937",
+    "node_running": "#00ff41",
+    "node_success": "#39ff14",
+    "node_failed": "#ff0051",
+    "node_skipped": "#6b7280",
+    "node_timeout": "#fbbf24",
+    "node_outline": "#00ff41",
+    "node_text": "#ffffff",
+    "conn_color": "#00ff41",
+    "selection_bg": "#22c55e",
+    "selection_fg": "#000000",
+    "highlight": "#4ade80",
+    "accent": "#10b981",
+    "warning": "#f59e0b",
+    "error": "#ef4444",
+    "success": "#10b981",
+    "grid_lines": "#1a3a1a",
+    "glow_primary": "#00ff41",
+    "glow_secondary": "#39ff14"
+  },
+  "fonts": {
+    "default": ["Courier New", 10],
+    "heading": ["Courier New", 14, "bold"],
+    "monospace": ["Courier New", 10],
+    "title": ["Courier New", 16, "bold"]
+  },
+  "effects": {
+    "glow_intensity": 0.8,
+    "animation_speed": 1.4,
+    "particle_density": 1.0,
+    "matrix_rain": true,
+    "digital_effects": true
+  }
+}

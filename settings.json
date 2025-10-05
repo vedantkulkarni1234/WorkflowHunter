@@ -1,20 +1,20 @@
 {
-  "theme": "dark",
+  "theme": "light",
   "autosave_enabled": true,
   "autosave_interval": 60000,
-  "animation_enabled": false,
+  "animation_enabled": true,
   "animation_speed": 1.0,
-  "adaptive_interface_enabled": true,
+  "adaptive_interface_enabled": false,
   "user_preferences": {
     "general": {
       "frequently_used_steps": {},
       "frequently_used_templates": {
-        "Subdomain Reconnaissance": 3
+        "Subdomain Reconnaissance": 5
       },
       "preferred_tools": {},
       "ui_layout_preferences": {
-        "toggle_animation": 3,
-        "recommended_template": 1
+        "toggle_animation": 6,
+        "recommended_template": 2
       }
     },
     "recommendations": {
@@ -22,9 +22,10 @@
       "templates": [
         [
           "Subdomain Reconnaissance",
-          3
+          5
         ]
       ]
     }
-  }
+  },
+  "gemini_api_key": "AIzaSyBhAuBZUDohjVprrOdBLNomDSEIrc-UIDs"
 }

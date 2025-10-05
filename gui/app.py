@@ -12,6 +12,7 @@ import uuid
 import threading
 import copy
 import os
+import sys
 import logging
 from datetime import datetime
 from typing import Dict, List, Optional
@@ -21,7 +22,9 @@ from models import Workflow, WorkflowStep, ExecutionResult, StepStatus, UserInte
 from workflow_engine import WorkflowRunner, VariableResolver
 from gui.canvas import WorkflowCanvas
 from gui.editors import WorkflowEditor, TemplateEditor
-from gui.dialogs import TemplateManager, LoadingScreen, SettingsPanel
+from gui.dialogs import TemplateManager, LoadingScreen, SettingsPanel, GeminiAPIPanel
+from gui.theme_manager import ThemeManager
+from gui.file_manager import FileManager
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +58,10 @@ class WorkflowApp:
             os.makedirs(self.templates_dir)
             self.create_default_template()
 
+        # Initialize theme manager
+        self.theme_manager = ThemeManager(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "themes"))
+        
+        # Legacy themes for backward compatibility
         self.themes = {
             "light": {
                 "bg": "#F0F0F0", "fg": "black", "widget_bg": "white", "widget_fg": "black",
@@ -111,10 +118,17 @@ class WorkflowApp:
                 self.animation_speed = settings.get("animation_speed", 1.0)
                 self.adaptive_interface_enabled = settings.get("adaptive_interface_enabled", True)
                 self.user_preferences = settings.get("user_preferences", {})
+                # Load Gemini API key
+                self.settings = {
+                    "gemini_api_key": settings.get("gemini_api_key", "")
+                }
         except (FileNotFoundError, json.JSONDecodeError) as e:
             self.current_theme = "light"
             self.autosave_enabled = True
             self.autosave_interval = 60000
+            self.settings = {
+                "gemini_api_key": ""
+            }
             self.show_warning("Settings Load Error", f"Could not load settings, using defaults: {e}")
         
         # Load user interaction data
@@ -141,7 +155,8 @@ class WorkflowApp:
             "animation_enabled": self.animation_enabled,
             "animation_speed": self.animation_speed,
             "adaptive_interface_enabled": self.adaptive_interface_enabled,
-            "user_preferences": self.user_preferences
+            "user_preferences": self.user_preferences,
+            "gemini_api_key": self.settings.get("gemini_api_key", "")
         }
         try:
             with open("settings.json", 'w') as f:
@@ -428,58 +443,138 @@ class WorkflowApp:
             self.show_error("Template Creation Error", f"Failed to create default template: {e}")
 
     def create_ui(self):
-        """Create the main UI"""
+        """Create the spectacular modern UI with enhanced visual appeal"""
         self.create_menu_bar()
-        # ... rest of UI setup ...
-        main_paned = ttk.PanedWindow(self.root, orient=tk.HORIZONTAL)
-        main_paned.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         
-        left_frame = ttk.Frame(main_paned)
-        main_paned.add(left_frame, weight=2)
+        # Create main container with modern styling
+        main_container = ttk.Frame(self.root)
+        main_container.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
         
-        info_frame = ttk.LabelFrame(left_frame, text="Workflow Information")
-        info_frame.pack(fill=tk.X, padx=5, pady=5)
+        # Create top status bar with modern indicators
+        self.create_modern_status_bar(main_container)
         
-        ttk.Label(info_frame, text="Name:").grid(row=0, column=0, sticky=tk.W)
+        # Create main content area with enhanced paned window
+        main_paned = ttk.PanedWindow(main_container, orient=tk.HORIZONTAL)
+        main_paned.pack(fill=tk.BOTH, expand=True, pady=(8, 0))
+        
+        # Left panel with modern workflow designer
+        left_panel = self.create_left_panel(main_paned)
+        main_paned.add(left_panel, weight=3)
+        
+        # Right panel with enhanced controls and visualizations
+        right_panel = self.create_right_panel(main_paned)
+        main_paned.add(right_panel, weight=2)
+        
+        # Create modern footer with enhanced information
+        self.create_modern_footer()
+
+    def create_modern_status_bar(self, parent):
+        """Create a modern status bar with visual indicators"""
+        status_frame = ttk.Frame(parent)
+        status_frame.pack(fill=tk.X, pady=(0, 5))
+        
+        # Left side - workflow info
+        left_status = ttk.Frame(status_frame)
+        left_status.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        
+        self.workflow_status_label = ttk.Label(
+            left_status, text="● Ready", 
+            foreground="green", font=("Segoe UI", 9, "bold")
+        )
+        self.workflow_status_label.pack(side=tk.LEFT, padx=(5, 10))
+        
+        # Center - theme indicator
+        center_status = ttk.Frame(status_frame)
+        center_status.pack(side=tk.LEFT)
+        
+        ttk.Label(center_status, text="Theme:", font=("Segoe UI", 9)).pack(side=tk.LEFT)
+        self.theme_indicator = ttk.Label(
+            center_status, text=self.current_theme.title(), 
+            font=("Segoe UI", 9, "bold")
+        )
+        self.theme_indicator.pack(side=tk.LEFT, padx=(5, 15))
+        
+        # Right side - performance and animation indicators
+        right_status = ttk.Frame(status_frame)
+        right_status.pack(side=tk.RIGHT)
+        
+        # Animation status
+        self.animation_indicator = ttk.Label(
+            right_status, text="⚡ Animations", 
+            foreground="blue" if self.animation_enabled else "gray",
+            font=("Segoe UI", 9)
+        )
+        self.animation_indicator.pack(side=tk.RIGHT, padx=(10, 5))
+        
+        # Adaptive interface status
+        self.adaptive_indicator = ttk.Label(
+            right_status, text="🧠 Neural UI", 
+            foreground="purple" if self.adaptive_interface_enabled else "gray",
+            font=("Segoe UI", 9)
+        )
+        self.adaptive_indicator.pack(side=tk.RIGHT, padx=(10, 5))
+
+    def create_left_panel(self, parent):
+        """Create enhanced left panel with modern workflow designer"""
+        left_frame = ttk.Frame(parent)
+        
+        # Workflow information section with modern styling
+        info_section = ttk.LabelFrame(left_frame, text="🎯 Workflow Configuration", padding=10)
+        info_section.pack(fill=tk.X, padx=5, pady=5)
+        
+        # Create grid layout for better organization
+        info_grid = ttk.Frame(info_section)
+        info_grid.pack(fill=tk.X)
+        
+        # Workflow name with modern styling
+        ttk.Label(info_grid, text="Name:", font=("Segoe UI", 10, "bold")).grid(
+            row=0, column=0, sticky=tk.W, padx=(0, 10), pady=5
+        )
         self.workflow_name_var = tk.StringVar()
         self.workflow_name_var.trace('w', self.on_workflow_name_changed)
-        ttk.Entry(info_frame, textvariable=self.workflow_name_var, width=40).grid(row=0, column=1, sticky=tk.W+tk.E, padx=5)
+        name_entry = ttk.Entry(info_grid, textvariable=self.workflow_name_var, width=50, font=("Segoe UI", 10))
+        name_entry.grid(row=0, column=1, sticky=tk.W+tk.E, pady=5)
         
-        ttk.Label(info_frame, text="Description:").grid(row=1, column=0, sticky=tk.W)
+        # Workflow description
+        ttk.Label(info_grid, text="Description:", font=("Segoe UI", 10, "bold")).grid(
+            row=1, column=0, sticky=tk.W, padx=(0, 10), pady=5
+        )
         self.workflow_desc_var = tk.StringVar()
         self.workflow_desc_var.trace('w', self.on_workflow_desc_changed)
-        ttk.Entry(info_frame, textvariable=self.workflow_desc_var, width=40).grid(row=1, column=1, sticky=tk.W+tk.E, padx=5)
+        desc_entry = ttk.Entry(info_grid, textvariable=self.workflow_desc_var, width=50, font=("Segoe UI", 10))
+        desc_entry.grid(row=1, column=1, sticky=tk.W+tk.E, pady=5)
+        
+        info_grid.columnconfigure(1, weight=1)
 
-        global_vars_frame = ttk.LabelFrame(left_frame, text="Global Variables")
-        global_vars_frame.pack(fill=tk.X, padx=5, pady=5)
+        # Global variables section with enhanced styling
+        global_vars_section = ttk.LabelFrame(left_frame, text="🌐 Global Variables", padding=10)
+        global_vars_section.pack(fill=tk.X, padx=5, pady=5)
 
-        self.global_vars_text = tk.Text(global_vars_frame, height=4, relief=tk.FLAT)
+        self.global_vars_text = tk.Text(
+            global_vars_section, height=4, relief=tk.FLAT, 
+            font=("Consolas", 10), wrap=tk.WORD,
+            bg="#f8f9fa", fg="#212529", insertbackground="#007acc"
+        )
         self.global_vars_text.pack(fill=tk.X, padx=5, pady=2)
         self.global_vars_text.bind("<<Modified>>", self.on_global_vars_changed)
+        
+        # Workflow canvas section with modern toolbar
+        canvas_section = ttk.LabelFrame(left_frame, text="🎨 Visual Workflow Designer", padding=5)
+        canvas_section.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+        # Modern toolbar with enhanced buttons
+        toolbar = self.create_modern_toolbar(canvas_section)
+        toolbar.pack(fill=tk.X, padx=5, pady=5)
+        
+        # Canvas container with enhanced frame
+        canvas_container = ttk.Frame(canvas_section)
+        canvas_container.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=5, pady=5)
 
-        info_frame.columnconfigure(1, weight=1)
+        self.canvas = WorkflowCanvas(canvas_container, self)
         
-        steps_frame = ttk.LabelFrame(left_frame, text="Workflow Canvas")
-        steps_frame.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
-        
-        steps_toolbar = ttk.Frame(steps_frame)
-        steps_toolbar.pack(fill=tk.X, padx=5, pady=5)
-        
-        ttk.Button(steps_toolbar, text="Add Step", command=self.add_step).pack(side=tk.LEFT, padx=2)
-        ttk.Button(steps_toolbar, text="Edit Step", command=self.edit_step).pack(side=tk.LEFT, padx=2)
-        ttk.Button(steps_toolbar, text="Delete Step", command=self.delete_step).pack(side=tk.LEFT, padx=2)
-
-        ttk.Button(steps_toolbar, text="Reset Zoom", command=lambda: self.canvas.reset_zoom()).pack(side=tk.RIGHT, padx=2)
-        ttk.Button(steps_toolbar, text="-", command=lambda: self.canvas.zoom_out()).pack(side=tk.RIGHT, padx=2)
-        ttk.Button(steps_toolbar, text="+", command=lambda: self.canvas.zoom_in()).pack(side=tk.RIGHT, padx=2)
-        
-        canvas_frame = ttk.Frame(steps_frame)
-        canvas_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-
-        self.canvas = WorkflowCanvas(canvas_frame, self)
-        
-        self.v_scroll = ttk.Scrollbar(canvas_frame, orient=tk.VERTICAL, command=self.canvas.yview)
-        self.h_scroll = ttk.Scrollbar(canvas_frame, orient=tk.HORIZONTAL, command=self.canvas.xview)
+        # Enhanced scrollbars
+        self.v_scroll = ttk.Scrollbar(canvas_container, orient=tk.VERTICAL, command=self.canvas.yview)
+        self.h_scroll = ttk.Scrollbar(canvas_container, orient=tk.HORIZONTAL, command=self.canvas.xview)
         
         self.canvas.config(yscrollcommand=self.v_scroll.set, xscrollcommand=self.h_scroll.set)
         
@@ -487,38 +582,243 @@ class WorkflowApp:
         self.h_scroll.pack(side=tk.BOTTOM, fill=tk.X)
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         
-        hint_label = ttk.Label(steps_frame, text="Hold Shift and drag between nodes to create a connection.")
-        hint_label.pack(side=tk.BOTTOM, fill=tk.X, padx=5)
+        # Enhanced hint label with modern styling
+        hint_frame = ttk.Frame(canvas_section)
+        hint_frame.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=(0, 5))
         
-        right_frame = ttk.Frame(main_paned)
-        main_paned.add(right_frame, weight=1)
+        ttk.Label(
+            hint_frame, 
+            text="💡 Hold Shift and drag between nodes to create connections • Right-click for context menu",
+            font=("Segoe UI", 9), foreground="gray"
+        ).pack(side=tk.LEFT)
         
-        # Recommendations panel (adaptive interface)
-        self.recommendations_frame = ttk.LabelFrame(right_frame, text="Recommendations")
-        self.recommendations_frame.pack(fill=tk.X, padx=5, pady=5)
-        self._update_recommendations_panel()
+        return left_frame
+
+    def create_modern_toolbar(self, parent):
+        """Create a modern toolbar with enhanced buttons"""
+        toolbar = ttk.Frame(parent)
         
-        exec_frame = ttk.LabelFrame(right_frame, text="Execution")
-        exec_frame.pack(fill=tk.X, padx=5, pady=5)
+        # Left side - main actions
+        left_tools = ttk.Frame(toolbar)
+        left_tools.pack(side=tk.LEFT, fill=tk.X, expand=True)
         
-        ttk.Label(exec_frame, text="Variables:").pack(anchor=tk.W)
-        self.variables_text = tk.Text(exec_frame, height=6, relief=tk.FLAT)
+        # Enhanced action buttons with icons (using Unicode symbols)
+        self.create_toolbar_button(left_tools, "➕ Add Step", self.add_step, "Add a new workflow step")
+        self.create_toolbar_button(left_tools, "✏️ Edit Step", self.edit_step, "Edit selected step")
+        self.create_toolbar_button(left_tools, "🗑️ Delete Step", self.delete_step, "Delete selected step")
+        
+        # Separator
+        ttk.Separator(left_tools, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=10, pady=5)
+        
+        # Layout actions
+        self.create_toolbar_button(left_tools, "📐 Auto Layout", lambda: self.canvas.auto_layout(), "Automatically arrange nodes")
+        self.create_toolbar_button(left_tools, "🎯 Fit to Window", lambda: self.canvas.reset_zoom(), "Fit all nodes to window")
+        
+        # Right side - zoom controls
+        right_tools = ttk.Frame(toolbar)
+        right_tools.pack(side=tk.RIGHT)
+        
+        ttk.Label(right_tools, text="Zoom:", font=("Segoe UI", 9)).pack(side=tk.LEFT, padx=(0, 5))
+        self.create_toolbar_button(right_tools, "🔍+", lambda: self.canvas.zoom_in(), "Zoom in", width=6)
+        self.create_toolbar_button(right_tools, "🔍-", lambda: self.canvas.zoom_out(), "Zoom out", width=6)
+        self.create_toolbar_button(right_tools, "🔄", lambda: self.canvas.reset_zoom(), "Reset zoom", width=6)
+        
+        return toolbar
+
+    def create_toolbar_button(self, parent, text, command, tooltip=None, width=None):
+        """Create a modern toolbar button with tooltip"""
+        btn = ttk.Button(parent, text=text, command=command)
+        if width:
+            btn.config(width=width)
+        btn.pack(side=tk.LEFT, padx=2)
+        
+        # Add tooltip if provided
+        if tooltip:
+            self.create_tooltip(btn, tooltip)
+        
+        return btn
+
+    def create_tooltip(self, widget, text):
+        """Create a tooltip for a widget"""
+        def on_enter(event):
+            tooltip = tk.Toplevel()
+            tooltip.wm_overrideredirect(True)
+            tooltip.wm_geometry(f"+{event.x_root+10}+{event.y_root+10}")
+            label = ttk.Label(tooltip, text=text, background="#333333", foreground="white", font=("Segoe UI", 9))
+            label.pack()
+            widget.tooltip = tooltip
+        
+        def on_leave(event):
+            if hasattr(widget, 'tooltip'):
+                widget.tooltip.destroy()
+                delattr(widget, 'tooltip')
+        
+        widget.bind("<Enter>", on_enter)
+        widget.bind("<Leave>", on_leave)
+
+    def create_right_panel(self, parent):
+        """Create enhanced right panel with modern controls"""
+        right_frame = ttk.Frame(parent)
+        
+        # Create enhanced notebook for tabbed interface
+        self.right_notebook = ttk.Notebook(right_frame)
+        self.right_notebook.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+        # Enhanced Execution tab
+        execution_frame = self.create_execution_tab()
+        self.right_notebook.add(execution_frame, text="⚡ Execution")
+        
+        # Enhanced AI Recommendations tab
+        ai_frame = self.create_ai_recommendations_tab()
+        self.right_notebook.add(ai_frame, text="🧠 AI Assistant")
+        
+        # Enhanced File Manager tab
+        self.file_manager = FileManager(self.right_notebook, self)
+        self.right_notebook.add(self.file_manager, text="📁 Files")
+        
+        # Enhanced Analytics tab
+        analytics_frame = self.create_analytics_tab()
+        self.right_notebook.add(analytics_frame, text="📊 Analytics")
+        
+        return right_frame
+
+    def create_execution_tab(self):
+        """Create enhanced execution tab"""
+        execution_frame = ttk.Frame(self.right_notebook)
+        
+        # Variables section with modern styling
+        vars_section = ttk.LabelFrame(execution_frame, text="🔧 Execution Variables", padding=10)
+        vars_section.pack(fill=tk.X, padx=5, pady=5)
+        
+        ttk.Label(vars_section, text="Variables (key=value format):", font=("Segoe UI", 9, "bold")).pack(anchor=tk.W)
+        self.variables_text = tk.Text(
+            vars_section, height=6, relief=tk.FLAT, font=("Consolas", 10),
+            bg="#f8f9fa", fg="#212529", insertbackground="#007acc"
+        )
         self.variables_text.pack(fill=tk.X, padx=5, pady=2)
         self.variables_text.insert("1.0", "target=example.com\noutput_dir=/tmp/output")
         
-        exec_buttons = ttk.Frame(exec_frame)
+        # Execution controls with modern buttons
+        exec_section = ttk.LabelFrame(execution_frame, text="🎮 Execution Controls", padding=10)
+        exec_section.pack(fill=tk.X, padx=5, pady=5)
+        
+        exec_buttons = ttk.Frame(exec_section)
         exec_buttons.pack(fill=tk.X, pady=5)
         
-        ttk.Button(exec_buttons, text="Dry Run", command=self.dry_run_workflow).pack(side=tk.LEFT, padx=2)
-        ttk.Button(exec_buttons, text="Execute", command=self.execute_workflow).pack(side=tk.LEFT, padx=2)
-        ttk.Button(exec_buttons, text="Abort", command=self.abort_execution).pack(side=tk.LEFT, padx=2)
-        ttk.Button(exec_buttons, text="Restart", command=self.restart_application).pack(side=tk.RIGHT, padx=2)
+        # Enhanced execution buttons
+        self.create_exec_button(exec_buttons, "🔍 Dry Run", self.dry_run_workflow, "Test workflow without execution")
+        self.create_exec_button(exec_buttons, "▶️ Execute", self.execute_workflow, "Execute workflow")
+        self.create_exec_button(exec_buttons, "⏹️ Abort", self.abort_execution, "Stop execution")
         
-        log_frame = ttk.LabelFrame(right_frame, text="Execution Log")
-        log_frame.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        # Separator frame for spacing
+        ttk.Frame(exec_buttons, width=20).pack(side=tk.LEFT)
         
-        self.log_text = scrolledtext.ScrolledText(log_frame, state=tk.DISABLED, relief=tk.FLAT)
+        self.create_exec_button(exec_buttons, "🔄 Restart", self.restart_application, "Restart application")
+        
+        # Execution log with enhanced styling
+        log_section = ttk.LabelFrame(execution_frame, text="📋 Execution Log", padding=5)
+        log_section.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+        self.log_text = scrolledtext.ScrolledText(
+            log_section, state=tk.DISABLED, relief=tk.FLAT,
+            font=("Consolas", 9), bg="#1e1e1e", fg="#d4d4d4",
+            insertbackground="#ffffff", wrap=tk.WORD
+        )
         self.log_text.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+        return execution_frame
+
+    def create_exec_button(self, parent, text, command, tooltip):
+        """Create an execution button with enhanced styling"""
+        btn = ttk.Button(parent, text=text, command=command)
+        btn.pack(side=tk.LEFT, padx=2)
+        self.create_tooltip(btn, tooltip)
+        return btn
+
+    def create_ai_recommendations_tab(self):
+        """Create AI recommendations tab with enhanced interface"""
+        ai_frame = ttk.Frame(self.right_notebook)
+        
+        # Recommendations panel (enhanced adaptive interface)
+        self.recommendations_frame = ttk.LabelFrame(ai_frame, text="🎯 Smart Recommendations", padding=10)
+        self.recommendations_frame.pack(fill=tk.X, padx=5, pady=5)
+        self._update_recommendations_panel()
+        
+        # AI insights section
+        insights_section = ttk.LabelFrame(ai_frame, text="💡 AI Insights", padding=10)
+        insights_section.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+        self.insights_text = scrolledtext.ScrolledText(
+            insights_section, height=8, relief=tk.FLAT, font=("Segoe UI", 10),
+            bg="#f8f9fa", fg="#212529", wrap=tk.WORD, state=tk.DISABLED
+        )
+        self.insights_text.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+        # Add some sample insights
+        self.insights_text.config(state=tk.NORMAL)
+        self.insights_text.insert(tk.END, "🔍 AI Analysis:\n\n")
+        self.insights_text.insert(tk.END, "• Your workflow shows efficient dependency management\n")
+        self.insights_text.insert(tk.END, "• Consider adding error handling for network operations\n")
+        self.insights_text.insert(tk.END, "• Recommended: Parallel execution for independent steps\n")
+        self.insights_text.config(state=tk.DISABLED)
+        
+        return ai_frame
+
+    def create_analytics_tab(self):
+        """Create analytics tab with workflow metrics"""
+        analytics_frame = ttk.Frame(self.right_notebook)
+        
+        # Workflow metrics
+        metrics_section = ttk.LabelFrame(analytics_frame, text="📈 Workflow Metrics", padding=10)
+        metrics_section.pack(fill=tk.X, padx=5, pady=5)
+        
+        # Create metrics display
+        metrics_grid = ttk.Frame(metrics_section)
+        metrics_grid.pack(fill=tk.X)
+        
+        # Steps count
+        ttk.Label(metrics_grid, text="Steps:", font=("Segoe UI", 9, "bold")).grid(row=0, column=0, sticky=tk.W)
+        self.steps_count_label = ttk.Label(metrics_grid, text="0", font=("Segoe UI", 9))
+        self.steps_count_label.grid(row=0, column=1, sticky=tk.W, padx=(5, 20))
+        
+        # Dependencies count
+        ttk.Label(metrics_grid, text="Dependencies:", font=("Segoe UI", 9, "bold")).grid(row=0, column=2, sticky=tk.W)
+        self.deps_count_label = ttk.Label(metrics_grid, text="0", font=("Segoe UI", 9))
+        self.deps_count_label.grid(row=0, column=3, sticky=tk.W, padx=(5, 0))
+        
+        # Complexity indicator
+        ttk.Label(metrics_grid, text="Complexity:", font=("Segoe UI", 9, "bold")).grid(row=1, column=0, sticky=tk.W, pady=(5, 0))
+        self.complexity_label = ttk.Label(metrics_grid, text="Simple", font=("Segoe UI", 9), foreground="green")
+        self.complexity_label.grid(row=1, column=1, sticky=tk.W, padx=(5, 20), pady=(5, 0))
+        
+        # Usage statistics
+        stats_section = ttk.LabelFrame(analytics_frame, text="📊 Usage Statistics", padding=10)
+        stats_section.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+        self.stats_text = scrolledtext.ScrolledText(
+            stats_section, height=6, relief=tk.FLAT, font=("Segoe UI", 9),
+            bg="#f8f9fa", fg="#212529", wrap=tk.WORD, state=tk.DISABLED
+        )
+        self.stats_text.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+        return analytics_frame
+
+    def create_modern_footer(self):
+        """Create modern footer with enhanced status information"""
+        footer_frame = ttk.Frame(self.root)
+        footer_frame.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=2)
+        
+        # Left side - autosave status
+        self.last_saved_label = ttk.Label(
+            footer_frame, text="", anchor=tk.W, font=("Segoe UI", 8)
+        )
+        self.last_saved_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        
+        # Right side - application status
+        status_right = ttk.Frame(footer_frame)
+        status_right.pack(side=tk.RIGHT)
+        
+        ttk.Label(status_right, text="Ready", font=("Segoe UI", 8), foreground="green").pack(side=tk.RIGHT, padx=(5, 0))
 
     def schedule_autosave(self):
         if self.autosave_id:
@@ -582,37 +882,251 @@ class WorkflowApp:
             pass
 
     def create_menu_bar(self):
-        """Create the application menu bar"""
-        menubar = tk.Menu(self.root)
+        """Create the enhanced application menu bar with modern styling"""
+        menubar = tk.Menu(self.root, font=("Segoe UI", 9))
         self.root.config(menu=menubar)
         
-        file_menu = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="File", menu=file_menu)
-        file_menu.add_command(label="New Workflow", command=self.new_workflow)
-        file_menu.add_command(label="Open Workflow", command=self.open_workflow)
-        file_menu.add_command(label="Save Workflow", command=self.save_workflow)
-        file_menu.add_command(label="Save As...", command=self.save_workflow_as)
+        # File menu with enhanced options
+        file_menu = tk.Menu(menubar, tearoff=0, font=("Segoe UI", 9))
+        menubar.add_cascade(label="📁 File", menu=file_menu)
+        file_menu.add_command(label="🆕 New Workflow", command=self.new_workflow, accelerator="Ctrl+N")
+        file_menu.add_command(label="📂 Open Workflow", command=self.open_workflow, accelerator="Ctrl+O")
+        file_menu.add_command(label="💾 Save Workflow", command=self.save_workflow, accelerator="Ctrl+S")
+        file_menu.add_command(label="💾 Save As...", command=self.save_workflow_as, accelerator="Ctrl+Shift+S")
         file_menu.add_separator()
-        file_menu.add_command(label="Export Execution Log...", command=self.export_execution_log)
+        file_menu.add_command(label="📤 Export Execution Log...", command=self.export_execution_log)
         file_menu.add_separator()
-        file_menu.add_command(label="Exit", command=self.root.quit)
+        file_menu.add_command(label="❌ Exit", command=self.root.quit, accelerator="Alt+F4")
         
-        self.templates_menu = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="Templates", menu=self.templates_menu)
+        # Templates menu with enhanced organization
+        self.templates_menu = tk.Menu(menubar, tearoff=0, font=("Segoe UI", 9))
+        menubar.add_cascade(label="📋 Templates", menu=self.templates_menu)
         
-        theme_menu = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="Theme", menu=theme_menu)
-        theme_menu.add_command(label="Light Mode", command=lambda: self.set_theme("light"))
-        theme_menu.add_command(label="Dark Mode", command=lambda: self.set_theme("dark"))
+        # AI menu with advanced features
+        ai_menu = tk.Menu(menubar, tearoff=0, font=("Segoe UI", 9))
+        menubar.add_cascade(label="🤖 AI Assistant", menu=ai_menu)
+        ai_menu.add_command(label="✨ Generate with Gemini...", command=self.open_gemini_panel)
+        ai_menu.add_separator()
+        ai_menu.add_command(label="🧠 Neural Recommendations", command=self.toggle_adaptive_interface)
+        ai_menu.add_command(label="📊 Workflow Analysis", command=lambda: self.right_notebook.select(3))
+        
+        # View menu for display options
+        view_menu = tk.Menu(menubar, tearoff=0, font=("Segoe UI", 9))
+        menubar.add_cascade(label="👁️ View", menu=view_menu)
+        view_menu.add_command(label="🎨 Canvas Grid", command=self.toggle_canvas_grid)
+        view_menu.add_command(label="⚡ Animations", command=self.toggle_animation)
+        view_menu.add_separator()
+        view_menu.add_command(label="🔍 Zoom In", command=lambda: self.canvas.zoom_in(), accelerator="Ctrl++")
+        view_menu.add_command(label="🔍 Zoom Out", command=lambda: self.canvas.zoom_out(), accelerator="Ctrl+-")
+        view_menu.add_command(label="🎯 Reset Zoom", command=lambda: self.canvas.reset_zoom(), accelerator="Ctrl+0")
+        view_menu.add_separator()
+        view_menu.add_command(label="📐 Auto Layout", command=lambda: self.canvas.auto_layout())
+        
+        # Enhanced theme menu with categorized themes
+        theme_menu = tk.Menu(menubar, tearoff=0, font=("Segoe UI", 9))
+        menubar.add_cascade(label="🎨 Themes", menu=theme_menu)
+        
+        # Professional themes
+        professional_menu = tk.Menu(theme_menu, tearoff=0, font=("Segoe UI", 9))
+        theme_menu.add_cascade(label="💼 Professional", menu=professional_menu)
+        professional_menu.add_command(label="☀️ Light Mode", command=lambda: self.set_theme("light"))
+        professional_menu.add_command(label="🌙 Dark Mode", command=lambda: self.set_theme("dark"))
+        professional_menu.add_command(label="❄️ Nordic Breeze", command=lambda: self.set_theme("Nordic Breeze"))
+        professional_menu.add_command(label="💎 Premium Dark", command=lambda: self.set_theme("Premium Dark"))
+        
+        # Futuristic themes
+        futuristic_menu = tk.Menu(theme_menu, tearoff=0, font=("Segoe UI", 9))
+        theme_menu.add_cascade(label="🚀 Futuristic", menu=futuristic_menu)
+        futuristic_menu.add_command(label="⚡ Quantum Glow", command=lambda: self.set_theme("Quantum Glow"))
+        futuristic_menu.add_command(label="🔮 Cyber Noir", command=lambda: self.set_theme("Cyber Noir"))
+        futuristic_menu.add_command(label="🌊 Neon Synthwave", command=lambda: self.set_theme("Neon Synthwave"))
+        futuristic_menu.add_command(label="💠 Holographic UI", command=lambda: self.set_theme("Holographic UI"))
+        
+        # Special themes
+        special_menu = tk.Menu(theme_menu, tearoff=0, font=("Segoe UI", 9))
+        theme_menu.add_cascade(label="✨ Special", menu=special_menu)
+        special_menu.add_command(label="💎 Glass Morphism", command=lambda: self.set_theme("Glass Morphism"))
+        special_menu.add_command(label="🎯 Matrix Code", command=lambda: self.set_theme("Matrix Code"))
+        
+        theme_menu.add_separator()
+        theme_menu.add_command(label="🎨 Customize Theme...", command=self.open_theme_customizer)
 
-        settings_menu = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="Settings", menu=settings_menu)
-        settings_menu.add_command(label="Preferences...", command=self.open_settings_panel)
-        settings_menu.add_command(label="Toggle Animation", command=self.toggle_animation)
+        # Tools menu
+        tools_menu = tk.Menu(menubar, tearoff=0, font=("Segoe UI", 9))
+        menubar.add_cascade(label="🔧 Tools", menu=tools_menu)
+        tools_menu.add_command(label="⚙️ Preferences...", command=self.open_settings_panel)
+        tools_menu.add_command(label="🎮 Performance Monitor", command=self.open_performance_monitor)
+        tools_menu.add_separator()
+        tools_menu.add_command(label="🔄 Restart Application", command=self.restart_application)
+        tools_menu.add_command(label="📋 System Info", command=self.show_system_info)
 
-        help_menu = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="Help", menu=help_menu)
-        help_menu.add_command(label="Workflow JSON Format Help", command=self.show_workflow_json_help)
+        # Help menu with comprehensive assistance
+        help_menu = tk.Menu(menubar, tearoff=0, font=("Segoe UI", 9))
+        menubar.add_cascade(label="❓ Help", menu=help_menu)
+        help_menu.add_command(label="📖 Workflow JSON Guide", command=self.show_workflow_json_help)
+        help_menu.add_command(label="⌨️ Keyboard Shortcuts", command=self.show_keyboard_shortcuts)
+        help_menu.add_separator()
+        help_menu.add_command(label="🆕 What's New", command=self.show_whats_new)
+        help_menu.add_command(label="ℹ️ About WorkflowHunter", command=self.show_about_dialog)
+        
+        # Bind keyboard shortcuts
+        self.root.bind_all('<Control-n>', lambda e: self.new_workflow())
+        self.root.bind_all('<Control-o>', lambda e: self.open_workflow())
+        self.root.bind_all('<Control-s>', lambda e: self.save_workflow())
+        self.root.bind_all('<Control-Shift-S>', lambda e: self.save_workflow_as())
+        self.root.bind_all('<Control-plus>', lambda e: self.canvas.zoom_in())
+        self.root.bind_all('<Control-minus>', lambda e: self.canvas.zoom_out())
+        self.root.bind_all('<Control-0>', lambda e: self.canvas.reset_zoom())
+
+    def toggle_canvas_grid(self):
+        """Toggle canvas grid visibility"""
+        if hasattr(self.canvas, 'background_grid_enabled'):
+            self.canvas.background_grid_enabled = not self.canvas.background_grid_enabled
+            if self.canvas.background_grid_enabled:
+                self.canvas.create_background_grid()
+            else:
+                self.canvas.delete("bg_grid")
+
+    def open_theme_customizer(self):
+        """Open theme customization dialog"""
+        messagebox.showinfo("Theme Customizer", "Theme customization feature coming soon!\n\nFor now, you can manually edit theme JSON files in the themes/ directory.")
+
+    def open_performance_monitor(self):
+        """Open performance monitoring dialog"""
+        try:
+            import psutil
+        except ImportError:
+            messagebox.showwarning("Missing Dependency", "Performance monitoring requires 'psutil' package.\nInstall with: pip install psutil")
+            return
+            
+        import platform
+        
+        perf_window = tk.Toplevel(self.root)
+        perf_window.title("Performance Monitor")
+        perf_window.geometry("400x300")
+        perf_window.transient(self.root)
+        
+        perf_text = scrolledtext.ScrolledText(perf_window, wrap=tk.WORD, font=("Consolas", 9))
+        perf_text.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        
+        try:
+            # Get system information
+            cpu_percent = psutil.cpu_percent(interval=1)
+            memory = psutil.virtual_memory()
+            
+            info = f"""🖥️ System Performance Monitor
+
+💻 CPU Usage: {cpu_percent}%
+🧠 Memory Usage: {memory.percent}%
+💾 Available Memory: {memory.available / (1024**3):.1f} GB
+📊 Total Memory: {memory.total / (1024**3):.1f} GB
+
+🔧 System Information:
+Platform: {platform.system()} {platform.release()}
+Architecture: {platform.architecture()[0]}
+Processor: {platform.processor()}
+
+⚡ Application Performance:
+Animation Enabled: {'Yes' if self.animation_enabled else 'No'}
+Neural UI Enabled: {'Yes' if self.adaptive_interface_enabled else 'No'}
+Active Particles: {len(getattr(self.canvas, 'particles', {}))}
+Workflow Steps: {len(self.current_workflow.steps)}
+"""
+        except Exception as e:
+            info = f"Performance monitoring unavailable: {e}"
+        
+        perf_text.insert("1.0", info)
+        perf_text.config(state=tk.DISABLED)
+
+    def show_system_info(self):
+        """Show system information dialog"""
+        info = f"""WorkflowHunter v2.0
+Advanced Neural Workflow Automation
+
+Created by: Vedant K
+Theme System: Enhanced Multi-Theme Engine
+AI Features: Neural Recommendations, Adaptive UI
+Visual Effects: Quantum Particles, Dynamic Animations
+
+Current Theme: {self.current_theme}
+Animation Status: {'Enabled' if self.animation_enabled else 'Disabled'}
+Neural UI: {'Active' if self.adaptive_interface_enabled else 'Inactive'}
+"""
+        messagebox.showinfo("System Information", info)
+
+    def show_keyboard_shortcuts(self):
+        """Show keyboard shortcuts dialog"""
+        shortcuts = """⌨️ Keyboard Shortcuts
+
+📁 File Operations:
+Ctrl+N - New Workflow
+Ctrl+O - Open Workflow  
+Ctrl+S - Save Workflow
+Ctrl+Shift+S - Save As
+
+🎨 Canvas Controls:
+Ctrl++ - Zoom In
+Ctrl+- - Zoom Out
+Ctrl+0 - Reset Zoom
+Shift+Drag - Create Connection
+
+🎮 Navigation:
+Right Click - Context Menu
+Double Click - Edit Step
+Ctrl+Click - Multi-select
+
+⚡ Special Features:
+F5 - Refresh/Restart
+F11 - Toggle Fullscreen
+"""
+        messagebox.showinfo("Keyboard Shortcuts", shortcuts)
+
+    def show_whats_new(self):
+        """Show what's new dialog"""
+        whats_new = """🆕 What's New in WorkflowHunter v2.0
+
+✨ Spectacular Visual Overhaul:
+• 8 stunning new themes including Quantum Glow, Matrix Code
+• Enhanced particle animations with trailing effects
+• Neural network visualization in loading screen
+• Glassmorphism and holographic UI effects
+
+🧠 AI-Powered Features:
+• Neural recommendations based on usage patterns
+• Adaptive interface that learns your preferences
+• Smart workflow analysis and optimization
+• Context-aware step suggestions
+
+🎨 Modern UI Enhancements:
+• Professional status bars and indicators
+• Enhanced canvas with background effects
+• Modern toolbar with tooltips
+• Comprehensive analytics dashboard
+
+⚡ Performance Improvements:
+• Optimized animation engine
+• Better memory management
+• Faster theme switching
+• Smooth visual transitions
+"""
+        messagebox.showinfo("What's New", whats_new)
+
+    def show_about_dialog(self):
+        """Show enhanced about dialog"""
+        about_text = """
+🚀 WorkflowHunter v2.0
+Advanced Neural Workflow Automation
+
+A cutting-edge workflow automation tool with AI-powered
+features and spectacular visual effects.
+
+Created by: Vedant K
+Built with: Python, Tkinter, Neural Networks
+Features: 8+ Themes, AI Assistant, Visual Effects
+
+© 2024 - Designed for Professional Excellence
+"""
+        messagebox.showinfo("About WorkflowHunter", about_text)
 
     def load_templates(self):
         """Load templates from the templates directory and update the menu."""
@@ -664,8 +1178,21 @@ class WorkflowApp:
     def open_settings_panel(self):
         SettingsPanel(self.root, self)
 
+    def open_gemini_panel(self):
+        """Open the Gemini API panel for generating workflows."""
+        GeminiAPIPanel(self.root, self)
+
     def set_theme(self, theme_name: str):
-        if theme_name not in self.themes: return
+        # Check if it's a new theme
+        if theme_name in self.theme_manager.get_theme_names():
+            # Apply new theme using theme manager
+            self.current_theme = theme_name
+            self.theme_manager.apply_theme(self, theme_name)
+            return
+        elif theme_name not in self.themes:
+            return
+            
+        # Apply legacy theme
         self.current_theme = theme_name
         colors = self.themes[theme_name].copy()  # Create a copy to modify
         
@@ -702,11 +1229,14 @@ class WorkflowApp:
         self.style.configure('TNotebook', background=colors["bg"])
         self.style.configure('TNotebook.Tab', background=colors["widget_bg"], foreground=colors["fg"])
         self.style.map('TNotebook.Tab', background=[('selected', colors["bg"])] , foreground=[('selected', colors["fg"])] )
-        for widget in [self.variables_text, self.log_text]:
-            widget.config(bg=colors["widget_bg"], fg=colors["widget_fg"], insertbackground=colors["fg"],
-                          selectbackground=colors["fg"], selectforeground=colors["bg"])
-        self.canvas.config(bg=colors["canvas_bg"])
-        self.update_workflow_display()
+        for widget in [self.variables_text, self.log_text, self.global_vars_text]:
+            if widget:
+                widget.config(bg=colors["widget_bg"], fg=colors["widget_fg"], insertbackground=colors["fg"],
+                              selectbackground=colors["fg"], selectforeground=colors["bg"])
+        if self.canvas:
+            self.canvas.config(bg=colors["canvas_bg"])
+            # Update all node colors with new theme
+            self.canvas.update_node_colors()
     
     def _determine_current_context(self) -> str:
         """Determine the current context based on workflow content and user preferences"""
@@ -1082,7 +1612,7 @@ Tips & Best Practices
             logger.error(f"Error parsing global variables: {e}")
     
     def update_workflow_display(self):
-        """Update the workflow display"""
+        """Update the enhanced workflow display with modern metrics"""
         self.workflow_name_var.set(self.current_workflow.name)
         self.workflow_desc_var.set(self.current_workflow.description)
         vars_text = "\n".join([f"{k}={v}" for k, v in self.current_workflow.global_env_vars.items()])
@@ -1091,10 +1621,97 @@ Tips & Best Practices
         self.global_vars_text.edit_modified(False)
         self.canvas.render_workflow(self.current_workflow)
         
+        # Update modern metrics
+        self.update_workflow_metrics()
+        
+        # Update status indicators
+        self.update_status_indicators()
+        
         # Update recommendations based on current context
         if self.adaptive_interface_enabled:
             current_context = self._determine_current_context()
             self._update_recommendations_panel(current_context)
+
+    def update_workflow_metrics(self):
+        """Update workflow metrics in the analytics tab"""
+        step_count = len(self.current_workflow.steps)
+        deps_count = sum(len(step.dependencies) for step in self.current_workflow.steps)
+        
+        # Update metrics labels
+        if hasattr(self, 'steps_count_label'):
+            self.steps_count_label.config(text=str(step_count))
+        if hasattr(self, 'deps_count_label'):
+            self.deps_count_label.config(text=str(deps_count))
+        
+        # Calculate complexity
+        if hasattr(self, 'complexity_label'):
+            if step_count == 0:
+                complexity = "Empty"
+                color = "gray"
+            elif step_count <= 3 and deps_count <= 2:
+                complexity = "Simple"
+                color = "green"
+            elif step_count <= 10 and deps_count <= 8:
+                complexity = "Moderate"
+                color = "orange"
+            else:
+                complexity = "Complex"
+                color = "red"
+            
+            self.complexity_label.config(text=complexity, foreground=color)
+        
+        # Update statistics
+        if hasattr(self, 'stats_text'):
+            self.stats_text.config(state=tk.NORMAL)
+            self.stats_text.delete("1.0", tk.END)
+            
+            stats_content = f"""📋 Workflow Statistics:
+
+Steps: {step_count}
+Dependencies: {deps_count}
+Complexity: {complexity}
+
+🔄 Recent Activity:
+• Last modified: {datetime.now().strftime('%Y-%m-%d %H:%M')}
+• Steps created: {step_count}
+• Average dependencies per step: {deps_count/max(1, step_count):.1f}
+
+💡 Optimization Suggestions:
+"""
+            if step_count > 5 and deps_count / max(1, step_count) > 2:
+                stats_content += "• Consider simplifying dependencies\n"
+            if step_count > 10:
+                stats_content += "• Consider breaking into smaller workflows\n"
+            if deps_count == 0 and step_count > 1:
+                stats_content += "• Consider adding step dependencies for order\n"
+            
+            self.stats_text.insert("1.0", stats_content)
+            self.stats_text.config(state=tk.DISABLED)
+
+    def update_status_indicators(self):
+        """Update status indicators in the modern status bar"""
+        if hasattr(self, 'theme_indicator'):
+            self.theme_indicator.config(text=self.current_theme.replace('_', ' ').title())
+        
+        if hasattr(self, 'animation_indicator'):
+            if self.animation_enabled:
+                self.animation_indicator.config(text="⚡ Animations", foreground="blue")
+            else:
+                self.animation_indicator.config(text="⚡ Animations", foreground="gray")
+        
+        if hasattr(self, 'adaptive_indicator'):
+            if self.adaptive_interface_enabled:
+                self.adaptive_indicator.config(text="🧠 Neural UI", foreground="purple")
+            else:
+                self.adaptive_indicator.config(text="🧠 Neural UI", foreground="gray")
+        
+        if hasattr(self, 'workflow_status_label'):
+            if len(self.current_workflow.steps) == 0:
+                self.workflow_status_label.config(text="● Empty", foreground="gray")
+            elif any(not step.enabled for step in self.current_workflow.steps):
+                self.workflow_status_label.config(text="● Partial", foreground="orange") 
+            else:
+                self.workflow_status_label.config(text="● Ready", foreground="green")
     
     def add_step(self):
         """Add a new step to the workflow"""

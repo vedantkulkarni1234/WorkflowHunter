@@ -26,7 +26,11 @@ class WorkflowEditor(tk.Toplevel):
         self.grab_set()
         self.transient(parent)
         
-        colors = self.app.themes[self.app.current_theme]
+        # Get colors from either new theme system or legacy system
+        if self.app.current_theme in self.app.theme_manager.get_theme_names():
+            colors = self.app.theme_manager.get_colors(self.app.current_theme)
+        else:
+            colors = self.app.themes[self.app.current_theme]
         self.config(bg=colors["bg"])
         
         notebook = ttk.Notebook(self)
@@ -111,7 +115,11 @@ class TemplateEditor(tk.Toplevel):
         self.grab_set()
         self.transient(parent)
 
-        colors = self.app.themes[self.app.current_theme]
+        # Get colors from either new theme system or legacy system
+        if self.app.current_theme in self.app.theme_manager.get_theme_names():
+            colors = self.app.theme_manager.get_colors(self.app.current_theme)
+        else:
+            colors = self.app.themes[self.app.current_theme]
         self.config(bg=colors["bg"])
 
         self.text_widget = scrolledtext.ScrolledText(self, wrap=tk.WORD, undo=True)
@@ -139,6 +147,14 @@ class TemplateEditor(tk.Toplevel):
             data = json.loads(content)
             if "name" not in data or not isinstance(data.get("steps"), list):
                 raise ValueError("Template must have a 'name' and a 'steps' list.")
+
+            # If we have an execution_mode as a string, ensure it's valid
+            if "execution_mode" in data and isinstance(data["execution_mode"], str):
+                from models import ExecutionMode
+                try:
+                    ExecutionMode(data["execution_mode"])
+                except ValueError:
+                    data["execution_mode"] = "sequential"  # Default to sequential if invalid
 
             filename = data["name"].lower().replace(" ", "_").replace("/", "") + ".json"
             

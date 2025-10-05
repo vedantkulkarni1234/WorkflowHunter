@@ -1,0 +1,39 @@
+{
+  "name": "Cyber Noir",
+  "description": "A dark cyberpunk-inspired theme with neon accents for a visually stunning workflow tool",
+  "author": "Workflow Hunter Team",
+  "version": "1.0",
+  "colors": {
+    "bg": "#0a0a1a",
+    "fg": "#e0e0ff",
+    "widget_bg": "#1a1a2a",
+    "widget_fg": "#d0d0ff",
+    "canvas_bg": "#0d0d1f",
+    "node_pending": "#2c2c5c",
+    "node_running": "#00f0ff",
+    "node_success": "#00ff9d",
+    "node_failed": "#ff2a6d",
+    "node_skipped": "#666699",
+    "node_timeout": "#ffcc00",
+    "node_outline": "#00f0ff",
+    "node_text": "#ffffff",
+    "conn_color": "#00f0ff",
+    "selection_bg": "#3a3a7a",
+    "selection_fg": "#ffffff",
+    "highlight": "#bd93f9",
+    "accent": "#ff00ff",
+    "warning": "#ffcc00",
+    "error": "#ff2a6d",
+    "success": "#00ff9d"
+  },
+  "fonts": {
+    "default": ["Inter", 10],
+    "heading": ["Inter", 12, "bold"],
+    "monospace": ["Fira Code", 10]
+  },
+  "effects": {
+    "glow_intensity": 0.7,
+    "animation_speed": 1.2,
+    "particle_density": 0.8
+  }
+}

@@ -9,11 +9,12 @@ A powerful visual workflow generator specifically designed for bug bounty hunter
 
 ## 🌟 Features
 
-- **Visual Workflow Designer**: Create workflows using an intuitive drag-and-drop canvas
+- **Visual Workflow Designer**: Create workflows using an intuitive drag-and-drop interface
 - **Conditional Execution**: Implement logic-based step execution based on previous results
 - **Template System**: Save and reuse common workflows for different testing scenarios
 - **Real-time Execution Visualization**: Watch your workflows execute with animated particle effects
 - **Adaptive Neural Interface**: AI-powered recommendations based on your usage patterns
+- **Intelligent File Manager**: Automatically organize and categorize scan output files
 - **Dark/Light Themes**: Choose the visual theme that works best for you
 - **Cross-platform**: Works on Windows, macOS, and Linux
 
@@ -86,6 +87,14 @@ The robust execution engine handles:
 - Timeout management
 - Error handling and retry logic
 - Dry-run capability for testing
+
+### Intelligent File Manager
+The file manager automatically organizes scan output files:
+- Real-time monitoring and organization of new files
+- Intelligent categorization using AI-powered analysis
+- Professional UI with file preview capabilities
+- File operations (open, delete, refresh)
+- Integration with Gemini API for enhanced categorization
 
 ## 🛠️ Configuration
 
